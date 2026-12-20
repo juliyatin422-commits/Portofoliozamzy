@@ -1571,10 +1571,25 @@ function renderProjectsGrid(containerEl, list) {
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
-        uploadedImageData = String(reader.result || "");
-        projImageUrl.value = "";
-        updatePreview();
-        showToast("Gambar dimuat ke preview.");
+        const img = new Image();
+        img.onload = () => {
+          const maxSize = 600;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxSize || h > maxSize) {
+            if (w >= h) { h = Math.round((h * maxSize) / w); w = maxSize; }
+            else { w = Math.round((w * maxSize) / h); h = maxSize; }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          uploadedImageData = canvas.toDataURL("image/jpeg", 0.8);
+          projImageUrl.value = "";
+          updatePreview();
+          showToast("Gambar dikompres & siap disimpan.");
+        };
+        img.src = String(reader.result || "");
       };
       reader.readAsDataURL(file);
     });
@@ -1594,9 +1609,12 @@ function renderProjectsGrid(containerEl, list) {
         projects.push(entry);
         showToast("Project ditambahkan! Cek halaman utama.");
       }
-      saveProjectsToStorage(projects);
+      const savedOk = saveProjectsToStorage(projects);
       renderAdminList();
       resetForm();
+      if (!savedOk) {
+        showToast("Gagal simpan: memori penuh. Gunakan URL gambar yang lebih kecil.");
+      }
     });
 
     cancelEditBtn.addEventListener("click", resetForm);
