@@ -24,7 +24,7 @@
   <canvas id="ambient-canvas" aria-hidden="true"></canvas>
 
   <!-- Floating Top-Right Sound Control -->
-  <button id="soundToggle" class="sound-toggle active" type="button" aria-label="Aktifkan atau matikan musik">
+  <button id="soundToggle" class="sound-toggle active" type="button" aria-label="Aktifkan atau matikan suara video">
     <span id="soundIcon">♪</span>
     <span id="soundText">SUARA ON</span>
   </button>
@@ -84,28 +84,18 @@
         <span class="section-num">02</span>
         <span>SELECTED WORK</span>
       </div>
-      <div class="soon-pill">
-        <span class="soon-text">PROJECTS COMING SOON.</span>
-        <span class="lime-asterisk" aria-hidden="true">✳</span>
+      <div id="projectsContainer">
+        <div class="soon-pill">
+          <span class="soon-text">PROJECTS COMING SOON.</span>
+          <span class="lime-asterisk" aria-hidden="true">✳</span>
+        </div>
       </div>
     </section>
 
-    <!-- 03 THE PLAYGROUND -->
-    <section id="explore" class="section-card">
-      <div class="section-label">
-        <span class="section-num">03</span>
-        <span>THE PLAYGROUND</span>
-      </div>
-      <div class="soon-pill">
-        <span class="soon-text">PLAYGROUND COMING SOON.</span>
-        <span class="lime-asterisk" aria-hidden="true">✳</span>
-      </div>
-    </section>
-
-    <!-- 04 THE TAPE DECK -->
+    <!-- 03 THE TAPE DECK -->
     <section id="listen" class="section-card">
       <div class="section-label">
-        <span class="section-num">04</span>
+        <span class="section-num">03</span>
         <span>THE TAPE DECK</span>
       </div>
       <h2 class="section-title">
@@ -148,7 +138,7 @@
             </div>
 
             <div class="label-bottom">
-              <span id="cassetteTrackLabel">Untitled 01</span>
+              <span id="cassetteTrackLabel">Jadikan Aku Yang Kedua</span>
               <span>STEREO · HI-FI</span>
             </div>
           </div>
@@ -159,7 +149,7 @@
         <div class="player-controls">
           <div class="track-info-row">
             <div style="display:flex;align-items:center;gap:10px;">
-              <span id="activeTrackTitle" class="active-track-title">Untitled 01</span>
+              <span id="activeTrackTitle" class="active-track-title">Jadikan Aku Yang Kedua</span>
               <div id="eqBars" class="eq-bars" aria-hidden="true">
                 <span class="eq-bar"></span>
                 <span class="eq-bar"></span>
@@ -180,13 +170,13 @@
                 class="seek-slider"
                 type="range"
                 min="0"
-                max="218"
+                max="30"
                 value="0"
                 aria-label="Durasi lagu"
               />
               <div class="time-row">
                 <span id="currentTimeLabel">0:00</span>
-                <span id="totalTimeLabel">3:38</span>
+                <span id="totalTimeLabel">0:30</span>
               </div>
             </div>
           </div>
@@ -198,10 +188,10 @@
               type="range"
               min="0"
               max="100"
-              value="75"
+              value="80"
               aria-label="Volume musik"
             />
-            <span id="volLabel" class="vol-label">75%</span>
+            <span id="volLabel" class="vol-label">80%</span>
           </div>
         </div>
 
@@ -223,10 +213,10 @@
       </div>
     </section>
 
-    <!-- 05 THE OPEN TAB -->
+    <!-- 04 THE OPEN TAB -->
     <section id="contact" class="section-card">
       <div class="section-label">
-        <span class="section-num">05</span>
+        <span class="section-num">04</span>
         <span>THE OPEN TAB</span>
       </div>
       <h2 class="section-title">
@@ -267,16 +257,17 @@
     </footer>
   </main>
 
-  <!-- Floating Bottom Pill Navigation -->
+  <!-- Floating Bottom Pill Navigation (Playground removed) -->
   <div class="bottom-nav-wrap">
     <nav class="bottom-nav" aria-label="Navigasi utama">
       <a href="#about" class="nav-link active" data-section="about">ABOUT</a>
       <a href="#projects" class="nav-link" data-section="projects">WORK</a>
-      <a href="#explore" class="nav-link" data-section="explore">PLAYGROUND</a>
       <a href="#listen" class="nav-link" data-section="listen">TAPE DECK</a>
+      <a href="#contact" class="nav-link" data-section="contact">CONTACT</a>
     </nav>
   </div>
 
+  <script src="projects.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
