@@ -510,7 +510,6 @@
     // Initialize UI
     renderPlaylist();
     updatePlayerUI();
-    updateSoundUI();
 
 // Sync & Render Projects in Section 02 SELECTED WORK
 const projectsContainer = document.getElementById("projectsContainer");
