@@ -1170,3 +1170,25 @@ html[data-theme="light"] .switch-knob {
     padding: 20px;
   }
 }
+
+
+/* === PARALLAX SCROLL === */
+.bg-video,
+.bg-glow,
+#ambient-canvas {
+  will-change: transform;
+}
+
+.card {
+  will-change: transform;
+  transition: transform 0.16s ease-out, opacity 0.55s ease;
+}
+
+.card.parallax-reveal {
+  opacity: 0;
+  transform: translateY(22px);
+}
+
+.card.parallax-reveal.in-view {
+  opacity: 1;
+}
