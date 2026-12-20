@@ -243,11 +243,12 @@ async function loadProjects() {
 
   if (sbUrl && sbKey) {
     try {
+      const headers = { apikey: sbKey };
+      if (sbKey.startsWith("eyJ")) {
+        headers.Authorization = `Bearer ${sbKey}`;
+      }
       const res = await fetch(`${sbUrl}/rest/v1/${table}?select=*&order=created_at.desc`, {
-        headers: {
-          apikey: sbKey,
-          Authorization: `Bearer ${sbKey}`
-        }
+        headers
       });
       if (res.ok) {
         const data = await res.json();
@@ -613,3 +614,80 @@ toTopBtn.addEventListener("click", () => {
 
 updateDeckVolumeUI();
 fetchTrendingFromApi(currentPoolIndex);
+
+
+// 9. Smooth Parallax Scroll Effect
+(function initParallax() {
+  const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const bgGlow = document.querySelector(".bg-glow");
+  const ambientCanvas = document.getElementById("ambient-canvas");
+  const cards = Array.from(document.querySelectorAll("main .card"));
+  const heroSection = document.getElementById("hero");
+
+  if (!prefersReduced) {
+    cards.forEach((card, i) => {
+      if (i > 0) card.classList.add("parallax-reveal");
+    });
+
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("in-view");
+            }
+          });
+        },
+        { threshold: 0.08, rootMargin: "0px 0px -30px 0px" }
+      );
+      cards.forEach((card) => {
+        if (card.classList.contains("parallax-reveal")) io.observe(card);
+      });
+    } else {
+      cards.forEach((card) => card.classList.add("in-view"));
+    }
+
+    let ticking = false;
+    function updateParallax() {
+      const y = window.scrollY || 0;
+      const vh = window.innerHeight || 800;
+
+      if (bgVideo) {
+        bgVideo.style.transform = `translate3d(0, ${(y * 0.08).toFixed(1)}px, 0) scale(1.06)`;
+      }
+      if (bgGlow) {
+        bgGlow.style.transform = `translate3d(0, ${(y * -0.14).toFixed(1)}px, 0)`;
+      }
+      if (ambientCanvas) {
+        ambientCanvas.style.transform = `translate3d(0, ${(y * -0.06).toFixed(1)}px, 0)`;
+      }
+      if (heroSection) {
+        heroSection.style.transform = `translate3d(0, ${(y * 0.05).toFixed(1)}px, 0)`;
+      }
+
+      cards.forEach((card) => {
+        if (card === heroSection) return;
+        const rect = card.getBoundingClientRect();
+        const centerOffset = (rect.top + rect.height * 0.5 - vh * 0.5) / vh;
+        const shift = Math.max(-18, Math.min(18, centerOffset * 20));
+        if (card.classList.contains("in-view") || !card.classList.contains("parallax-reveal")) {
+          card.style.transform = `translate3d(0, ${shift.toFixed(1)}px, 0)`;
+        }
+      });
+
+      ticking = false;
+    }
+
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(updateParallax);
+        }
+      },
+      { passive: true }
+    );
+    updateParallax();
+  }
+})();
