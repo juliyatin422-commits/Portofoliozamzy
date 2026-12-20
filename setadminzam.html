@@ -1614,12 +1614,14 @@ function getDomain(url) {
   try { return new URL(url).hostname; } catch { return url || "contoh-proyek.my.id"; }
 }
 
-function sbHeaders(extra = {}) {
+function sbHeaders(extra = {}, includeContentType = true) {
   const headers = {
     apikey: sbKey,
-    "Content-Type": "application/json",
     ...extra
   };
+  if (includeContentType) {
+    headers["Content-Type"] = "application/json";
+  }
   if (sbKey.startsWith("eyJ")) {
     headers.Authorization = `Bearer ${sbKey}`;
   }
@@ -1674,9 +1676,17 @@ async function loadProjects() {
   if (sbUrl && sbKey) {
     try {
       const res = await fetch(`${sbUrl}/rest/v1/${tableName}?select=*&order=created_at.desc`, {
-        headers: sbHeaders()
+        headers: sbHeaders({}, false),
+        cache: "no-store"
       });
-      if (!res.ok) throw new Error("HTTP " + res.status);
+      if (!res.ok) {
+        let errDetail = "";
+        try {
+          const errBody = await res.json();
+          errDetail = errBody.message || errBody.error || errBody.hint || "";
+        } catch {}
+        throw new Error(`HTTP ${res.status}${errDetail ? ": " + errDetail : ""}`);
+      }
       const data = await res.json();
       if (Array.isArray(data)) {
         projects = data;
@@ -1685,9 +1695,10 @@ async function loadProjects() {
         renderList();
         return;
       }
-    } catch {
+    } catch (err) {
       useSupabase = false;
-      dbStatusText.textContent = "SUPABASE GAGAL — MODE LOKAL";
+      const msg = (err && err.message) ? err.message : "Network/CORS error";
+      dbStatusText.textContent = `SUPABASE GAGAL (${msg}) — MODE LOKAL`;
     }
   } else {
     useSupabase = false;
