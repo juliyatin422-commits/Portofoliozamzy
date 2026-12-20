@@ -511,3 +511,32 @@
     renderPlaylist();
     updatePlayerUI();
     updateSoundUI();
+
+// Sync & Render Projects in Section 02 SELECTED WORK
+const projectsContainer = document.getElementById("projectsContainer");
+function refreshProjectsView() {
+  if (typeof loadProjectsFromStorage === "function" && typeof renderProjectsGrid === "function") {
+    const localList = loadProjectsFromStorage();
+    if (localList.length > 0) {
+      renderProjectsGrid(projectsContainer, localList);
+      return;
+    }
+    // Optional fallback: load projects.json if hosted alongside index.html
+    fetch("projects.json", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          renderProjectsGrid(projectsContainer, data);
+        } else {
+          renderProjectsGrid(projectsContainer, []);
+        }
+      })
+      .catch(() => renderProjectsGrid(projectsContainer, []));
+  }
+}
+window.addEventListener("storage", (e) => {
+  if (e.key === "zam_projects_v1") {
+    refreshProjectsView();
+  }
+});
+refreshProjectsView();
