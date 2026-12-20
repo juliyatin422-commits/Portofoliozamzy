@@ -1469,9 +1469,17 @@
     // === KUNCI ALAMAT: Hanya bisa dijalankan di https://zamvcx.my.id/setadminpanel ===
     const ALLOWED_ORIGIN = "https://zamvcx.my.id";
     const normalizedPath = window.location.pathname.replace(/\/+$/, "").toLowerCase();
+    const allowedPaths = [
+      "/setadminzam",
+      "/setadminzam.html",
+      "/setadminzam/index.html",
+      "/setadminpanel",
+      "/setadminpanel.html",
+      "/setadminpanel/index.html",
+    ];
     const isAllowedRoute =
       window.location.origin === ALLOWED_ORIGIN &&
-      (normalizedPath === "/setadminpanel" || normalizedPath === "/setadminpanel/index.html" || normalizedPath === "/setadminpanel.html");
+      allowedPaths.includes(normalizedPath);
 
     if (!isAllowedRoute) {
       document.title = "404 Not Found";
