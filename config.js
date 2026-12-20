@@ -1,11 +1,9 @@
 // Konfigurasi koneksi database Supabase (PostgreSQL)
-// Setelah membuat proyek gratis di https://supabase.com:
-// 1. Jalankan isi schema.sql di SQL Editor Supabase.
-// 2. Tempel Project URL dan Anon Key kamu di bawah ini.
-// Jika dibiarkan kosong, web otomatis memakai projects.json / localStorage.
+// Setelah menjalankan isi schema.sql di SQL Editor Supabase,
+// semua proyek dari admin.html otomatis tersinkron ke semua HP.
 window.ZAM_CONFIG = {
-  SUPABASE_URL: "",
-  SUPABASE_ANON_KEY: "",
+  SUPABASE_URL: "https://vwbbhxuyleesjtpezxet.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_e-cPp1g1ih4V7LGLdRIbCw_AHFPPyCr",
   TABLE_NAME: "projects",
   // Nomor WhatsApp untuk tombol kontak (tanpa tanda +)
   WHATSAPP_NUMBER: "628816948387",
