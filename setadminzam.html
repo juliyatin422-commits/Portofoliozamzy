@@ -1367,7 +1367,7 @@
     <form id="pinForm" class="pin-card" autocomplete="off">
       <div class="section-label" style="justify-content:center;margin-bottom:0;">
         <span class="section-num">LOCKED</span>
-        <span id="pinModeLabel">SUPABASE PIN</span>
+        <span id="pinModeLabel">VERIFIKASI SUPABASE</span>
       </div>
       <h1 class="pin-title">Masukkan <span class="accent">PIN Admin</span></h1>
       <p class="pin-sub">Masukkan 6 digit PIN untuk membuka panel</p>
@@ -1386,13 +1386,13 @@
     </form>
   </div>
 
-  <!-- Main Admin Panel (Hidden until PIN verified) -->
+  <!-- Main Admin Panel -->
   <main id="adminMain" class="admin-shell" style="display:none;">
     <div class="admin-header">
       <div>
         <span class="section-label" style="margin-bottom:6px;">
           <span class="section-num">ADMIN</span>
-          <span id="dbStatusBadge">MODE LOKAL</span>
+          <span id="dbStatusBadge">DATABASE TERKUNCI PIN (RPC)</span>
         </span>
         <h1 class="admin-title">Kelola <span class="accent">Project Zam</span></h1>
       </div>
@@ -1465,10 +1465,31 @@
   </main>
 
   <script>
+
+    // === KUNCI ALAMAT: Hanya bisa dijalankan di https://zamvcx.my.id/setadminpanel ===
+    const ALLOWED_ORIGIN = "https://zamvcx.my.id";
+    const normalizedPath = window.location.pathname.replace(/\/+$/, "").toLowerCase();
+    const isAllowedRoute =
+      window.location.origin === ALLOWED_ORIGIN &&
+      (normalizedPath === "/setadminpanel" || normalizedPath === "/setadminpanel/index.html" || normalizedPath === "/setadminpanel.html");
+
+    if (!isAllowedRoute) {
+      document.title = "404 Not Found";
+      document.body.innerHTML = `
+        <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#0d1117;color:#c9d1d9;font-family:system-ui,-apple-system,sans-serif;text-align:center;">
+          <div>
+            <h1 style="font-size:48px;font-weight:700;margin-bottom:8px;">404</h1>
+            <p style="font-size:14px;color:#8b949e;">Page not found.</p>
+          </div>
+        </div>
+      `;
+      throw new Error("Not found");
+    }
+    // ================================================================================
+
 // === KONFIGURASI DATABASE SQL (SUPABASE) ===
-// Isi 2 baris di bawah dengan Project URL dan anon public key dari Supabase -> Project Settings -> API
-const SUPABASE_URL = "";
-const SUPABASE_ANON_KEY = "";
+const SUPABASE_URL = "https://vwbbhxuyleesjtpezxet.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_DKiD1lsB5PIsUfZmZhfrWg_hTxexCL0";
 // ============================================
 
 const PROJECT_STORAGE_KEY = "zam_projects_v1";
@@ -1477,17 +1498,19 @@ function isSupabaseConfigured() {
   return Boolean(
     SUPABASE_URL &&
     SUPABASE_ANON_KEY &&
-    SUPABASE_URL.startsWith("https://") &&
-    !SUPABASE_URL.includes("ISI_URL")
+    SUPABASE_URL.startsWith("https://")
   );
 }
 
 function getSupabaseHeaders() {
-  return {
+  const headers = {
     "Content-Type": "application/json",
     apikey: SUPABASE_ANON_KEY,
-    Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
   };
+  if (SUPABASE_ANON_KEY.startsWith("eyJ")) {
+    headers.Authorization = `Bearer ${SUPABASE_ANON_KEY}`;
+  }
+  return headers;
 }
 
 function loadProjectsFromStorage() {
@@ -1498,15 +1521,6 @@ function loadProjectsFromStorage() {
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
-  }
-}
-
-function saveProjectsToStorage(list) {
-  try {
-    localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify(list));
-    return true;
-  } catch {
-    return false;
   }
 }
 
@@ -1522,67 +1536,6 @@ async function fetchProjects() {
     return Array.isArray(data) ? data : [];
   }
   return loadProjectsFromStorage();
-}
-
-async function insertProject(entry) {
-  if (isSupabaseConfigured()) {
-    const base = SUPABASE_URL.replace(/\/+$/, "");
-    const res = await fetch(`${base}/rest/v1/projects`, {
-      method: "POST",
-      headers: { ...getSupabaseHeaders(), Prefer: "return=representation" },
-      body: JSON.stringify({
-        name: entry.name,
-        url: entry.url,
-        image: entry.image || "",
-      }),
-    });
-    if (!res.ok) throw new Error("Gagal menambah project ke Supabase");
-    const data = await res.json();
-    return data[0];
-  }
-  const list = loadProjectsFromStorage();
-  const localItem = { ...entry, id: Date.now() };
-  list.unshift(localItem);
-  if (!saveProjectsToStorage(list)) throw new Error("Memori browser penuh");
-  return localItem;
-}
-
-async function updateProject(id, entry) {
-  if (isSupabaseConfigured()) {
-    const base = SUPABASE_URL.replace(/\/+$/, "");
-    const res = await fetch(`${base}/rest/v1/projects?id=eq.${encodeURIComponent(id)}`, {
-      method: "PATCH",
-      headers: { ...getSupabaseHeaders(), Prefer: "return=representation" },
-      body: JSON.stringify({
-        name: entry.name,
-        url: entry.url,
-        image: entry.image || "",
-      }),
-    });
-    if (!res.ok) throw new Error("Gagal memperbarui project di Supabase");
-    const data = await res.json();
-    return data[0];
-  }
-  const list = loadProjectsFromStorage();
-  const idx = list.findIndex((p) => String(p.id) === String(id));
-  if (idx >= 0) list[idx] = { ...list[idx], ...entry };
-  saveProjectsToStorage(list);
-  return entry;
-}
-
-async function deleteProject(id) {
-  if (isSupabaseConfigured()) {
-    const base = SUPABASE_URL.replace(/\/+$/, "");
-    const res = await fetch(`${base}/rest/v1/projects?id=eq.${encodeURIComponent(id)}`, {
-      method: "DELETE",
-      headers: getSupabaseHeaders(),
-    });
-    if (!res.ok) throw new Error("Gagal menghapus project dari Supabase");
-    return true;
-  }
-  const list = loadProjectsFromStorage().filter((p) => String(p.id) !== String(id));
-  saveProjectsToStorage(list);
-  return true;
 }
 
 function escapeHtml(str) {
@@ -1641,47 +1594,95 @@ function renderProjectsGrid(containerEl, list) {
 }
 
 
-    const PIN_SESSION_KEY = "zam_admin_unlocked_v1";
+    const PIN_SESSION_KEY = "zam_admin_pin_session_v1";
+    let activePin = "";
+    let projects = [];
+    let editingId = null;
+    let uploadedImageData = "";
 
     const pinOverlay = document.getElementById("pinOverlay");
     const pinForm = document.getElementById("pinForm");
     const pinInput = document.getElementById("pinInput");
     const pinSubmitBtn = document.getElementById("pinSubmitBtn");
     const pinError = document.getElementById("pinError");
-    const pinModeLabel = document.getElementById("pinModeLabel");
     const adminMain = document.getElementById("adminMain");
     const lockBtn = document.getElementById("lockBtn");
+    const projectForm = document.getElementById("projectForm");
+    const formHeading = document.getElementById("formHeading");
+    const submitBtn = document.getElementById("submitBtn");
+    const cancelEditBtn = document.getElementById("cancelEditBtn");
+    const projName = document.getElementById("projName");
+    const projUrl = document.getElementById("projUrl");
+    const projImageUrl = document.getElementById("projImageUrl");
+    const projImageFile = document.getElementById("projImageFile");
+    const livePreviewCard = document.getElementById("livePreviewCard");
+    const livePreviewName = document.getElementById("livePreviewName");
+    const adminProjectList = document.getElementById("adminProjectList");
+    const projectCount = document.getElementById("projectCount");
+    const toastMsg = document.getElementById("toastMsg");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const exportJsonBtn = document.getElementById("exportJsonBtn");
 
-    pinModeLabel.textContent = isSupabaseConfigured()
-      ? "VERIFIKASI SUPABASE"
-      : "SUPABASE BELUM DIISI";
-
-    async function verifyAdminPin(inputPin) {
-      if (!isSupabaseConfigured()) {
-        throw new Error("Supabase belum dikonfigurasi. Isi SUPABASE_URL dan SUPABASE_ANON_KEY terlebih dahulu.");
-      }
+    async function callRpc(fnName, payload) {
       const base = SUPABASE_URL.replace(/\/+$/, "");
-      const res = await fetch(`${base}/rest/v1/rpc/verify_admin_pin`, {
+      const res = await fetch(`${base}/rest/v1/rpc/${fnName}`, {
         method: "POST",
         headers: getSupabaseHeaders(),
-        body: JSON.stringify({ input_pin: String(inputPin).trim() }),
+        body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        throw new Error("Gagal verifikasi PIN ke Supabase. Pastikan schema.sql sudah dijalankan.");
+        let msg = "Akses ditolak oleh Supabase.";
+        try {
+          const err = await res.json();
+          if (err && err.message) msg = err.message;
+        } catch {}
+        throw new Error(msg);
       }
-      const result = await res.json();
+      return res.json();
+    }
+
+    async function verifyAdminPin(inputPin) {
+      const result = await callRpc("verify_admin_pin", { input_pin: String(inputPin).trim() });
       return result === true;
     }
 
-    function unlockAdminPanel() {
+    async function rpcInsertProject(entry) {
+      return callRpc("admin_insert_project", {
+        input_pin: activePin,
+        p_name: entry.name,
+        p_url: entry.url,
+        p_image: entry.image || "",
+      });
+    }
+
+    async function rpcUpdateProject(id, entry) {
+      return callRpc("admin_update_project", {
+        input_pin: activePin,
+        p_id: Number(id),
+        p_name: entry.name,
+        p_url: entry.url,
+        p_image: entry.image || "",
+      });
+    }
+
+    async function rpcDeleteProject(id) {
+      return callRpc("admin_delete_project", {
+        input_pin: activePin,
+        p_id: Number(id),
+      });
+    }
+
+    function unlockAdminPanel(pin) {
+      activePin = pin;
+      try { sessionStorage.setItem(PIN_SESSION_KEY, pin); } catch {}
       pinOverlay.style.display = "none";
       adminMain.style.display = "flex";
-      try { sessionStorage.setItem(PIN_SESSION_KEY, "1"); } catch {}
       updatePreview();
       reloadProjects();
     }
 
     function lockAdminPanel() {
+      activePin = "";
       try { sessionStorage.removeItem(PIN_SESSION_KEY); } catch {}
       pinInput.value = "";
       pinError.textContent = "";
@@ -1700,7 +1701,7 @@ function renderProjectsGrid(containerEl, list) {
       try {
         const ok = await verifyAdminPin(val);
         if (ok) {
-          unlockAdminPanel();
+          unlockAdminPanel(val);
         } else {
           pinError.textContent = "PIN salah. Coba lagi.";
           pinInput.value = "";
@@ -1715,31 +1716,6 @@ function renderProjectsGrid(containerEl, list) {
     });
 
     lockBtn.addEventListener("click", lockAdminPanel);
-
-    let projects = [];
-    let editingId = null;
-    let uploadedImageData = "";
-
-    const dbStatusBadge = document.getElementById("dbStatusBadge");
-    const projectForm = document.getElementById("projectForm");
-    const formHeading = document.getElementById("formHeading");
-    const submitBtn = document.getElementById("submitBtn");
-    const cancelEditBtn = document.getElementById("cancelEditBtn");
-    const projName = document.getElementById("projName");
-    const projUrl = document.getElementById("projUrl");
-    const projImageUrl = document.getElementById("projImageUrl");
-    const projImageFile = document.getElementById("projImageFile");
-    const livePreviewCard = document.getElementById("livePreviewCard");
-    const livePreviewName = document.getElementById("livePreviewName");
-    const adminProjectList = document.getElementById("adminProjectList");
-    const projectCount = document.getElementById("projectCount");
-    const toastMsg = document.getElementById("toastMsg");
-    const refreshBtn = document.getElementById("refreshBtn");
-    const exportJsonBtn = document.getElementById("exportJsonBtn");
-
-    dbStatusBadge.textContent = isSupabaseConfigured()
-      ? "DATABASE SQL AKTIF (SUPABASE)"
-      : "MODE LOKAL (ISI SUPABASE_URL DI SCRIPT)";
 
     function showToast(text) {
       toastMsg.textContent = text;
@@ -1815,7 +1791,7 @@ function renderProjectsGrid(containerEl, list) {
         });
         row.querySelector(".del-btn").addEventListener("click", async () => {
           try {
-            await deleteProject(p.id);
+            await rpcDeleteProject(p.id);
             await reloadProjects();
             showToast("Project dihapus.");
           } catch (err) {
@@ -1879,10 +1855,10 @@ function renderProjectsGrid(containerEl, list) {
 
       try {
         if (editingId !== null) {
-          await updateProject(editingId, { name, url, image });
+          await rpcUpdateProject(editingId, { name, url, image });
           showToast("Project diperbarui!");
         } else {
-          await insertProject({ name, url, image });
+          await rpcInsertProject({ name, url, image });
           showToast("Project berhasil ditambahkan!");
         }
         resetForm();
@@ -1905,11 +1881,16 @@ function renderProjectsGrid(containerEl, list) {
       showToast("File projects.json berhasil diunduh.");
     });
 
-    // Check existing tab session
-    let alreadyUnlocked = false;
-    try { alreadyUnlocked = sessionStorage.getItem(PIN_SESSION_KEY) === "1"; } catch {}
-    if (alreadyUnlocked) {
-      unlockAdminPanel();
+    // Re-check saved tab PIN session cleanly
+    let savedPin = "";
+    try { savedPin = sessionStorage.getItem(PIN_SESSION_KEY) || ""; } catch {}
+    if (savedPin) {
+      verifyAdminPin(savedPin)
+        .then((ok) => {
+          if (ok) unlockAdminPanel(savedPin);
+          else lockAdminPanel();
+        })
+        .catch(() => lockAdminPanel());
     } else {
       pinInput.focus();
     }
