@@ -212,7 +212,7 @@ sheetCopyBtn.addEventListener("click", () => {
 function renderProjects(list) {
   projectCountBadge.textContent = list.length > 0 ? `• ${list.length} proyek` : "• Coming soon";
   if (!list || list.length === 0) {
-    projectsGrid.innerHTML = '<div class="empty-projects">Belum ada proyek. Tambahkan proyek dari <strong>admin.html</strong>.</div>';
+    projectsGrid.innerHTML = '<div class="empty-projects">Belum ada proyek.</div>';
     return;
   }
   projectsGrid.innerHTML = "";
