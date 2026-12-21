@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://vwbbhxuyleesjtpezxet.supabase.co; object-src 'none'; base-uri 'self';" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>Admin Panel | Zam Portofolio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1357,6 +1359,27 @@
   min-height: 18px;
 }
 
+  
+.project-box-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.admin-thumb-img {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  border: 1px solid rgba(169, 214, 255, 0.35);
+  background-color: #151a2b;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
   </style>
 </head>
 <body>
@@ -1370,14 +1393,13 @@
         <span id="pinModeLabel">VERIFIKASI SUPABASE</span>
       </div>
       <h1 class="pin-title">Masukkan <span class="accent">PIN Admin</span></h1>
-      <p class="pin-sub">Masukkan 6 digit PIN untuk membuka panel</p>
+      <p class="pin-sub">Masukkan PIN / password admin</p>
       <input
         id="pinInput"
         class="pin-input"
         type="password"
-        inputmode="numeric"
-        maxlength="6"
-        placeholder="••••••"
+        maxlength="128"
+        placeholder="PIN / Password"
         aria-label="PIN Admin"
         required
       />
@@ -1559,7 +1581,17 @@ function normalizeUrl(url) {
   const trimmed = String(url || "").trim();
   if (!trimmed) return "#";
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) return "#";
   return "https://" + trimmed;
+}
+
+function isSafeImageSrc(src) {
+  const s = String(src || "").trim();
+  if (!s) return false;
+  return (
+    /^https?:\/\/[^\s]+$/i.test(s) ||
+    /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s)
+  );
 }
 
 function renderProjectsGrid(containerEl, list) {
@@ -1574,31 +1606,46 @@ function renderProjectsGrid(containerEl, list) {
     return;
   }
 
-  const cardsHtml = list
-    .map((proj) => {
-      const safeName = escapeHtml(proj.name || "Untitled Project");
-      const safeUrl = escapeHtml(normalizeUrl(proj.url));
-      const hasImg = Boolean(proj.image && String(proj.image).trim());
-      const imgStyle = hasImg
-        ? `style="background-image: url('${escapeHtml(proj.image)}');"`
-        : "";
-      return `
-        <a
-          href="${safeUrl}"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="project-box-card ${hasImg ? "has-image" : ""}"
-          ${imgStyle}
-        >
-          <span class="project-box-overlay"></span>
-          <span class="project-box-name">${safeName}</span>
-          <span class="project-box-arrow" aria-hidden="true">↗</span>
-        </a>
-      `;
-    })
-    .join("");
+  containerEl.innerHTML = "";
+  const grid = document.createElement("div");
+  grid.className = "projects-grid";
 
-  containerEl.innerHTML = `<div class="projects-grid">${cardsHtml}</div>`;
+  list.forEach((proj) => {
+    const a = document.createElement("a");
+    a.className = "project-box-card";
+    const safeUrl = normalizeUrl(proj.url);
+    a.href = safeUrl;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+
+    if (isSafeImageSrc(proj.image)) {
+      const img = document.createElement("img");
+      img.className = "project-box-img";
+      img.src = String(proj.image).trim();
+      img.alt = String(proj.name || "Project");
+      img.loading = "lazy";
+      a.appendChild(img);
+    }
+
+    const overlay = document.createElement("span");
+    overlay.className = "project-box-overlay";
+    a.appendChild(overlay);
+
+    const nameSpan = document.createElement("span");
+    nameSpan.className = "project-box-name";
+    nameSpan.textContent = String(proj.name || "Untitled Project").slice(0, 80);
+    a.appendChild(nameSpan);
+
+    const arrow = document.createElement("span");
+    arrow.className = "project-box-arrow";
+    arrow.setAttribute("aria-hidden", "true");
+    arrow.textContent = "↗";
+    a.appendChild(arrow);
+
+    grid.appendChild(a);
+  });
+
+  containerEl.appendChild(grid);
 }
 
 
@@ -1742,7 +1789,18 @@ function renderProjectsGrid(containerEl, list) {
       const img = getActiveImage();
       livePreviewName.textContent = name;
       livePreviewCard.href = url;
-      livePreviewCard.style.backgroundImage = img ? `url('${img}')` : "";
+      let prevImg = livePreviewCard.querySelector(".project-box-img");
+      if (isSafeImageSrc(img)) {
+        if (!prevImg) {
+          prevImg = document.createElement("img");
+          prevImg.className = "project-box-img";
+          prevImg.alt = name;
+          livePreviewCard.prepend(prevImg);
+        }
+        prevImg.src = img;
+      } else if (prevImg) {
+        prevImg.remove();
+      }
     }
 
     function resetForm() {
@@ -1766,20 +1824,46 @@ function renderProjectsGrid(containerEl, list) {
       projects.forEach((p) => {
         const row = document.createElement("div");
         row.className = "admin-project-item";
-        const thumbStyle = p.image ? `style="background-image:url('${escapeHtml(p.image)}')"` : "";
-        row.innerHTML = `
-          <div class="admin-item-left">
-            <div class="admin-thumb" ${thumbStyle}></div>
-            <div style="min-width:0;">
-              <div class="admin-item-name">${escapeHtml(p.name)}</div>
-              <div class="admin-item-url">${escapeHtml(p.url)}</div>
-            </div>
-          </div>
-          <div class="btn-row">
-            <button type="button" class="mini-pill-btn edit-btn">EDIT</button>
-            <button type="button" class="btn-danger del-btn">HAPUS</button>
-          </div>
-        `;
+        const left = document.createElement("div");
+        left.className = "admin-item-left";
+        if (isSafeImageSrc(p.image)) {
+          const thumb = document.createElement("img");
+          thumb.className = "admin-thumb-img";
+          thumb.src = String(p.image).trim();
+          thumb.alt = String(p.name || "Project");
+          left.appendChild(thumb);
+        } else {
+          const thumb = document.createElement("div");
+          thumb.className = "admin-thumb";
+          left.appendChild(thumb);
+        }
+        const meta = document.createElement("div");
+        meta.style.minWidth = "0";
+        const nm = document.createElement("div");
+        nm.className = "admin-item-name";
+        nm.textContent = String(p.name || "");
+        const u = document.createElement("div");
+        u.className = "admin-item-url";
+        u.textContent = String(p.url || "");
+        meta.appendChild(nm);
+        meta.appendChild(u);
+        left.appendChild(meta);
+
+        const actions = document.createElement("div");
+        actions.className = "btn-row";
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "mini-pill-btn edit-btn";
+        editBtn.textContent = "EDIT";
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn-danger del-btn";
+        delBtn.textContent = "HAPUS";
+        actions.appendChild(editBtn);
+        actions.appendChild(delBtn);
+
+        row.appendChild(left);
+        row.appendChild(actions);
         row.querySelector(".edit-btn").addEventListener("click", () => {
           editingId = p.id;
           projName.value = p.name || "";
